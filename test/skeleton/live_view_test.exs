@@ -1,6 +1,7 @@
 defmodule Skeleton.Phoenix.LiveViewTest do
   use ExUnit.Case
   doctest SkeletonPhoenixLiveView
+  doctest Skeleton.Phoenix.LiveView
 
   alias Phoenix.LiveView.Socket
 
@@ -24,22 +25,22 @@ defmodule Skeleton.Phoenix.LiveViewTest do
   end
 
   describe "ok/1" do
-    test "aplica o fallback quando o pipeline falhou", %{socket: socket} do
+    test "applies the fallback when the pipeline failed", %{socket: socket} do
       assert {:ok, %Socket{assigns: %{fallback_error: :forbidden}}} =
                Pipeline.ok({:error, socket, :forbidden})
     end
 
-    test "devolve o socket quando o pipeline foi pulado", %{socket: socket} do
+    test "returns the socket when the pipeline was skipped", %{socket: socket} do
       assert {:ok, ^socket} = Pipeline.ok({:skip, socket})
     end
 
-    test "devolve o socket quando o pipeline terminou", %{socket: socket} do
+    test "returns the socket when the pipeline finished", %{socket: socket} do
       assert {:ok, ^socket} = Pipeline.ok(socket)
     end
   end
 
   describe "noreply/1" do
-    test "aplica o fallback quando o pipeline falhou", %{socket: socket} do
+    test "applies the fallback when the pipeline failed", %{socket: socket} do
       result =
         socket
         |> Pipeline.step(fn socket -> {:error, socket, :forbidden} end)
@@ -48,17 +49,17 @@ defmodule Skeleton.Phoenix.LiveViewTest do
       assert {:noreply, %Socket{assigns: %{fallback_error: :forbidden}}} = result
     end
 
-    test "devolve o socket quando o pipeline foi pulado", %{socket: socket} do
+    test "returns the socket when the pipeline was skipped", %{socket: socket} do
       assert {:noreply, ^socket} = Pipeline.noreply({:skip, socket})
     end
 
-    test "devolve o socket quando o pipeline terminou", %{socket: socket} do
+    test "returns the socket when the pipeline finished", %{socket: socket} do
       assert {:noreply, ^socket} = Pipeline.noreply(socket)
     end
   end
 
   describe "resolve/1" do
-    test "aplica o fallback quando o pipeline falhou", %{socket: socket} do
+    test "applies the fallback when the pipeline failed", %{socket: socket} do
       assert %Socket{assigns: %{fallback_error: :forbidden}} =
                Pipeline.resolve({:error, socket, :forbidden})
     end
