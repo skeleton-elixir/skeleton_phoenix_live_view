@@ -205,7 +205,7 @@ A referência completa está na documentação de `Skeleton.Phoenix.LiveView`.
 
 ## Skill para o Claude
 
-A biblioteca traz uma [Claude Skill](skills/skeleton-phoenix-live-view-lib/SKILL.md) com instalação, configuração, uso, testes e solução de problemas. Depois de `mix deps.get`, na raiz da sua aplicação, crie um link simbólico (acompanha as atualizações da dependência):
+A biblioteca traz uma [Claude Skill](https://github.com/skeleton-elixir/skeleton_phoenix_live_view/tree/master/skills/skeleton-phoenix-live-view-lib) com instalação, configuração, uso, testes e solução de problemas. Depois de `mix deps.get`, na raiz da sua aplicação, crie um link simbólico (acompanha as atualizações da dependência):
 
 ```bash
 mkdir -p .claude/skills
