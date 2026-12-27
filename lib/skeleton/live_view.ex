@@ -29,7 +29,11 @@ defmodule Skeleton.Phoenix.LiveView do
           |> redirect(to: "/")
         end
 
-        def fallback(socket, _error), do: put_flash(socket, :error, "Algo deu errado")
+        def fallback(socket, _error) do
+          socket
+          |> put_flash(:error, "Algo deu errado")
+          |> redirect(to: "/")
+        end
       end
 
   Depois use esse módulo nos seus LiveViews, **sempre depois** de

@@ -4,6 +4,7 @@ Não lançado
 * `@moduledoc`, `@doc`, `@typedoc` e `@spec` nos módulos, com a explicação dos valores do pipeline
 * README reescrito: `fallback(socket, error)`, instalação pelo GitHub e exemplos da API atual
 * `ex_doc` configurado, com README, CHANGELOG e LICENSE
+* Claude Skill em `skills/skeleton-phoenix-live-view-lib`, incluída no pacote
 
 #### Manutenção
 * Dependências do `mix.lock` atualizadas; o projeto volta a compilar no Elixir 1.20

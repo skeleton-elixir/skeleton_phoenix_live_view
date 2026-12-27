@@ -60,6 +60,12 @@ defmodule AppWeb.LiveView do
   def fallback(socket, :not_found) do
     put_flash(socket, :error, "Registro não encontrado")
   end
+
+  def fallback(socket, _error) do
+    socket
+    |> put_flash(:error, "Algo deu errado")
+    |> redirect(to: "/")
+  end
 end
 ```
 
@@ -82,6 +88,8 @@ end
 ```
 
 `layout` e `html_helpers/0` são os que a sua aplicação já tiver.
+
+O destino do redirecionamento precisa ser uma página que não produza o mesmo erro, senão há um loop.
 
 ## Criando os LiveViews
 
@@ -194,6 +202,22 @@ A referência completa está na documentação de `Skeleton.Phoenix.LiveView`.
 - **Proteja cada callback.** `ensure_authenticated/1` no `mount` não protege os `handle_event`.
 - **`fallback/2` deve cobrir todos os erros** que o seu pipeline produz; um erro sem cláusula gera `FunctionClauseError`.
 - **`ensure_*` vem antes de `:skip`.** As funções `ensure_authenticated/1` e `ensure_not_authenticated/1` não aceitam `{:skip, socket}`.
+
+## Skill para o Claude
+
+A biblioteca traz uma [Claude Skill](skills/skeleton-phoenix-live-view-lib/SKILL.md) com instalação, configuração, uso, testes e solução de problemas. Depois de `mix deps.get`, na raiz da sua aplicação, crie um link simbólico (acompanha as atualizações da dependência):
+
+```bash
+mkdir -p .claude/skills
+ln -s ../../deps/skeleton_phoenix_live_view/skills/skeleton-phoenix-live-view-lib .claude/skills/skeleton-phoenix-live-view-lib
+```
+
+Ou copie, se preferir versionar o conteúdo no seu repositório:
+
+```bash
+mkdir -p .claude/skills
+cp -R deps/skeleton_phoenix_live_view/skills/skeleton-phoenix-live-view-lib .claude/skills/
+```
 
 ## Desenvolvimento
 
