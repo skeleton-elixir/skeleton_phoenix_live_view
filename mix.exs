@@ -26,13 +26,13 @@ defmodule SkeletonPhoenixLiveView.MixProject do
     ] ++ legacy_cli_config()
   end
 
-  # Elixir >= 1.15 lê os ambientes preferidos daqui.
+  # Elixir >= 1.15 reads the preferred environments from here.
   def cli do
     [preferred_envs: preferred_envs()]
   end
 
-  # Versões anteriores ignoram `cli/0` e usam a chave em `project/0`, que o
-  # Elixir 1.19+ marca como obsoleta.
+  # Earlier versions ignore `cli/0` and use the key in `project/0`, which
+  # Elixir 1.19+ marks as deprecated.
   defp legacy_cli_config do
     if Version.match?(System.version(), "< 1.15.0") do
       [preferred_cli_env: preferred_envs()]
@@ -53,7 +53,13 @@ defmodule SkeletonPhoenixLiveView.MixProject do
   defp docs do
     [
       main: "readme",
-      extras: ["README.md", "CHANGELOG.md", "LICENSE"],
+      extras: [
+        "README.md",
+        {"README.pt-BR.md", title: "Leia-me (Português)", filename: "readme-pt-br"},
+        "CHANGELOG.md",
+        {"CHANGELOG.pt-BR.md", title: "Changelog (Português)", filename: "changelog-pt-br"},
+        "LICENSE"
+      ],
       source_ref: "master"
     ]
   end
@@ -77,8 +83,8 @@ defmodule SkeletonPhoenixLiveView.MixProject do
   end
 
   defp description() do
-    "O Skeleton Phoenix Live View é um facilitador para criação de live em sua aplicação,
-    permitindo que você tenha os métodos enxutos e auto explicativos."
+    "Skeleton Phoenix Live View makes it easier to build LiveViews in your application,
+    letting you keep your methods lean and self-explanatory."
   end
 
   defp elixirc_paths(:test), do: ["lib", "test/app", "test/app_web"]
@@ -88,7 +94,8 @@ defmodule SkeletonPhoenixLiveView.MixProject do
     [
       maintainers: @maintainers,
       licenses: ["MIT"],
-      files: ~w(lib skills CHANGELOG.md LICENSE mix.exs README.md),
+      files:
+        ~w(lib skills CHANGELOG.md CHANGELOG.pt-BR.md LICENSE mix.exs README.md README.pt-BR.md),
       links: %{
         "GitHub" => @source_url,
         "Changelog" => "#{@source_url}/blob/master/CHANGELOG.md"

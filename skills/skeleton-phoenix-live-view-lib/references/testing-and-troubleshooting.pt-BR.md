@@ -1,3 +1,5 @@
+[English](testing-and-troubleshooting.md) | [Português (Brasil)](testing-and-troubleshooting.pt-BR.md)
+
 # Testes, erros comuns e diagnóstico
 
 ## Testes

@@ -1,19 +1,21 @@
-# Sobre o Skeleton Phoenix Live View
+[English](README.md) | [Português (Brasil)](README.pt-BR.md)
 
-O Skeleton Phoenix Live View é um facilitador para criação de LiveViews na sua aplicação, permitindo que você tenha métodos enxutos e autoexplicativos.
+# About Skeleton Phoenix Live View
 
-Em vez de repetir `case` e `if` em cada `mount` e `handle_event`, você encadeia etapas em um pipeline. A primeira etapa que falha interrompe as demais, e o erro é tratado em um único lugar:
+Skeleton Phoenix Live View makes it easier to build LiveViews in your application, letting you keep your methods lean and self-explanatory.
+
+Instead of repeating `case` and `if` in every `mount` and `handle_event`, you chain steps into a pipeline. The first step that fails stops the remaining ones, and the error is handled in a single place:
 
 ```elixir
 socket
 |> ensure_authenticated()
-|> step(&carregar_usuario(&1, id))
-|> step(&autorizar_exclusao/1)
-|> step(&excluir/1)
+|> step(&load_user(&1, id))
+|> step(&authorize_deletion/1)
+|> step(&delete/1)
 |> noreply()
 ```
 
-## Instalação
+## Installation
 
 ```elixir
 # mix.exs
@@ -25,13 +27,13 @@ def deps do
 end
 ```
 
-> A versão publicada no Hex (`1.0.1`) é anterior à API descrita aqui: ela não tem `step`, `ok`, `noreply` nem `fallback/2` em erros de saída. Por isso, instale pelo GitHub.
+> The version published on Hex (`1.0.1`) predates the API described here: it has no `step`, `ok`, `noreply`, or `fallback/2` on output errors. So install it from GitHub.
 
-Requer Elixir `~> 1.8` e `phoenix_live_view >= 0.17.0`. A versão do `phoenix_live_view` escolhida pela sua aplicação pode exigir um Elixir mais novo.
+Requires Elixir `~> 1.8` and `phoenix_live_view >= 0.17.0`. The `phoenix_live_view` version your application picks may require a newer Elixir.
 
-## Configuração
+## Configuration
 
-Crie o módulo que implementa o behaviour. Ele responde a duas perguntas: há um usuário autenticado (`is_authenticated/1`) e o que fazer quando o pipeline falha (`fallback/2`).
+Create the module that implements the behaviour. It answers two questions: is there an authenticated user (`is_authenticated/1`), and what to do when the pipeline fails (`fallback/2`).
 
 ```elixir
 # lib/app_web/live_view.ex
@@ -53,23 +55,23 @@ defmodule AppWeb.LiveView do
   @impl true
   def fallback(socket, :unauthorized) do
     socket
-    |> put_flash(:error, "Você não tem acesso a esta página")
+    |> put_flash(:error, "You don't have access to this page")
     |> redirect(to: "/")
   end
 
   def fallback(socket, :not_found) do
-    put_flash(socket, :error, "Registro não encontrado")
+    put_flash(socket, :error, "Record not found")
   end
 
   def fallback(socket, _error) do
     socket
-    |> put_flash(:error, "Algo deu errado")
+    |> put_flash(:error, "Something went wrong")
     |> redirect(to: "/")
   end
 end
 ```
 
-Inclua-o na definição de `live_view` da sua aplicação, **depois** de `use Phoenix.LiveView`:
+Add it to your application's `live_view` definition, **after** `use Phoenix.LiveView`:
 
 ```elixir
 # lib/app_web.ex
@@ -87,13 +89,13 @@ defmodule AppWeb do
 end
 ```
 
-`layout` e `html_helpers/0` são os que a sua aplicação já tiver.
+`layout` and `html_helpers/0` are whatever your application already has.
 
-O destino do redirecionamento precisa ser uma página que não produza o mesmo erro, senão há um loop.
+The redirect target must be a page that doesn't produce the same error, otherwise you get a loop.
 
-## Criando os LiveViews
+## Creating LiveViews
 
-`App.Accounts` abaixo representa um contexto da sua aplicação.
+`App.Accounts` below stands for a context in your application.
 
 ```elixir
 # lib/app_web/live/user_live.ex
@@ -110,7 +112,7 @@ defmodule AppWeb.UserLive do
     |> assign_value(socket, :current_user)
     |> ensure_authenticated()
     |> step(&assign(&1, :users, []))
-    |> step(:connected, &carregar_usuarios/1)
+    |> step(:connected, &load_users/1)
     |> ok()
   end
 
@@ -118,9 +120,9 @@ defmodule AppWeb.UserLive do
   def handle_event("delete", %{"id" => id}, socket) do
     socket
     |> ensure_authenticated()
-    |> step(&carregar_usuario(&1, id))
-    |> step(&autorizar_exclusao/1)
-    |> step(&excluir/1)
+    |> step(&load_user(&1, id))
+    |> step(&authorize_deletion/1)
+    |> step(&delete/1)
     |> noreply()
   end
 
@@ -130,25 +132,25 @@ defmodule AppWeb.UserLive do
     <ul>
       <li :for={user <- @users}>
         {user.name}
-        <button phx-click="delete" phx-value-id={user.id}>Excluir</button>
+        <button phx-click="delete" phx-value-id={user.id}>Delete</button>
       </li>
     </ul>
     """
   end
 
-  defp carregar_usuarios(socket) do
+  defp load_users(socket) do
     Accounts.list_users()
     |> assign_value(socket, :users)
   end
 
-  defp carregar_usuario(socket, id) do
+  defp load_user(socket, id) do
     case Accounts.get_user(id) do
       nil -> {:error, socket, :not_found}
       user -> assign(socket, :user, user)
     end
   end
 
-  defp autorizar_exclusao(socket) do
+  defp authorize_deletion(socket) do
     if socket.assigns.current_user.admin do
       socket
     else
@@ -156,70 +158,70 @@ defmodule AppWeb.UserLive do
     end
   end
 
-  defp excluir(socket) do
+  defp delete(socket) do
     {:ok, _user} = Accounts.delete_user(socket.assigns.user)
-    carregar_usuarios(socket)
+    load_users(socket)
   end
 end
 ```
 
-A sintaxe `{user.name}` e o atributo `:for` dependem da versão do `phoenix_live_view`; em versões antigas use `<%= %>`.
+The `{user.name}` syntax and the `:for` attribute depend on your `phoenix_live_view` version; on older versions use `<%= %>`.
 
-## O pipeline
+## The pipeline
 
-### Valores
+### Values
 
-Cada etapa recebe o socket e devolve um destes valores:
+Each step receives the socket and returns one of these values:
 
-| Valor | Significado | Etapas seguintes | Na saída |
+| Value | Meaning | Following steps | At the output |
 | --- | --- | --- | --- |
-| `socket` | tudo certo | são executadas | o socket é usado como está |
-| `{:skip, socket}` | encerrar antes, sem erro | são ignoradas | o socket é usado como está |
-| `{:error, socket, erro}` | falhou | são ignoradas | `fallback(socket, erro)` é chamado |
+| `socket` | all good | run | the socket is used as is |
+| `{:skip, socket}` | stop early, without error | skipped | the socket is used as is |
+| `{:error, socket, error}` | failed | skipped | `fallback(socket, error)` is called |
 
-Uma tupla de dois elementos, como `{:error, motivo}`, não é reconhecida como erro.
+A two-element tuple, such as `{:error, reason}`, is not recognized as an error.
 
-### Funções disponíveis
+### Available functions
 
-| Função | O que faz |
+| Function | What it does |
 | --- | --- |
-| `ensure_authenticated/1` | falha com `:unauthorized` se não houver usuário autenticado |
-| `ensure_not_authenticated/1` | falha com `:unauthorized` se houver usuário autenticado |
-| `step/2` | executa uma etapa |
-| `step(socket, :connected, fun)` | executa a etapa só com o socket conectado |
-| `step(socket, :disconnected, fun)` | executa a etapa só no render HTTP inicial |
-| `assign_value(valor, socket, chave)` | faz o `assign` recebendo o valor primeiro |
-| `ok/1` | encerra com `{:ok, socket}` (`mount`) |
-| `noreply/1` | encerra com `{:noreply, socket}` (`handle_event`, `handle_params`, `handle_info`) |
-| `resolve/1` | encerra devolvendo só o socket |
-| `resolve/2` | executa uma última função, só com o socket conectado, e devolve o resultado dela |
+| `ensure_authenticated/1` | fails with `:unauthorized` if there is no authenticated user |
+| `ensure_not_authenticated/1` | fails with `:unauthorized` if there is an authenticated user |
+| `step/2` | runs a step |
+| `step(socket, :connected, fun)` | runs the step only when the socket is connected |
+| `step(socket, :disconnected, fun)` | runs the step only on the initial HTTP render |
+| `assign_value(value, socket, key)` | does the `assign`, taking the value first |
+| `ok/1` | finishes with `{:ok, socket}` (`mount`) |
+| `noreply/1` | finishes with `{:noreply, socket}` (`handle_event`, `handle_params`, `handle_info`) |
+| `resolve/1` | finishes returning just the socket |
+| `resolve/2` | runs one last function, only when the socket is connected, and returns its result |
 
-A referência completa está na documentação de `Skeleton.Phoenix.LiveView`.
+The full reference is in the documentation of `Skeleton.Phoenix.LiveView`.
 
-## Cuidados
+## Things to watch out for
 
-- **O `fallback/2` precisa barrar o acesso.** Se ele devolver o socket sem redirecionar, o `mount` termina com sucesso e a página é renderizada.
-- **Proteja cada callback.** `ensure_authenticated/1` no `mount` não protege os `handle_event`.
-- **`fallback/2` deve cobrir todos os erros** que o seu pipeline produz; um erro sem cláusula gera `FunctionClauseError`.
-- **`ensure_*` vem antes de `:skip`.** As funções `ensure_authenticated/1` e `ensure_not_authenticated/1` não aceitam `{:skip, socket}`.
+- **`fallback/2` must block access.** If it returns the socket without redirecting, `mount` succeeds and the page is rendered.
+- **Protect every callback.** `ensure_authenticated/1` in `mount` does not protect `handle_event`.
+- **`fallback/2` must cover every error** your pipeline produces; an error without a clause raises `FunctionClauseError`.
+- **`ensure_*` comes before `:skip`.** `ensure_authenticated/1` and `ensure_not_authenticated/1` don't accept `{:skip, socket}`.
 
-## Skill para o Claude
+## Claude Skill
 
-A biblioteca traz uma [Claude Skill](https://github.com/skeleton-elixir/skeleton_phoenix_live_view/tree/master/skills/skeleton-phoenix-live-view-lib) com instalação, configuração, uso, testes e solução de problemas. Depois de `mix deps.get`, na raiz da sua aplicação, crie um link simbólico (acompanha as atualizações da dependência):
+The library ships with a [Claude Skill](https://github.com/skeleton-elixir/skeleton_phoenix_live_view/tree/master/skills/skeleton-phoenix-live-view-lib) covering installation, configuration, usage, testing, and troubleshooting. After `mix deps.get`, at the root of your application, create a symbolic link (it follows dependency updates):
 
 ```bash
 mkdir -p .claude/skills
 ln -s ../../deps/skeleton_phoenix_live_view/skills/skeleton-phoenix-live-view-lib .claude/skills/skeleton-phoenix-live-view-lib
 ```
 
-Ou copie, se preferir versionar o conteúdo no seu repositório:
+Or copy it, if you prefer to version the content in your repository:
 
 ```bash
 mkdir -p .claude/skills
 cp -R deps/skeleton_phoenix_live_view/skills/skeleton-phoenix-live-view-lib .claude/skills/
 ```
 
-## Desenvolvimento
+## Development
 
 ```bash
 mix deps.get
@@ -227,4 +229,4 @@ mix test
 mix docs
 ```
 
-As versões travadas no `mix.lock` exigem um Elixir recente; a versão usada no desenvolvimento está em `.tool-versions`.
+The versions locked in `mix.lock` require a recent Elixir; the version used for development is in `.tool-versions`.

@@ -1,46 +1,48 @@
-# Referência da API
+[English](api.md) | [Português (Brasil)](api.pt-BR.md)
 
-## Valores do pipeline
+# API reference
 
-| Valor | Etapas seguintes | Saída |
+## Pipeline values
+
+| Value | Following steps | Output |
 | --- | --- | --- |
-| `socket` | executadas | usa o socket |
-| `{:skip, socket}` | ignoradas | usa o socket |
-| `{:error, socket, erro}` | ignoradas | chama `fallback(socket, erro)` |
+| `socket` | run | uses the socket |
+| `{:skip, socket}` | skipped | uses the socket |
+| `{:error, socket, error}` | skipped | calls `fallback(socket, error)` |
 
 ## Macro
 
-### `use Skeleton.Phoenix.LiveView, live_view: MeuModulo`
+### `use Skeleton.Phoenix.LiveView, live_view: MyModule`
 
-Injeta as funções abaixo (públicas) no módulo. `:live_view` é o módulo que
-implementa o behaviour; sem a opção, a compilação falha com
-`Live view required`. Exige `assign/3` importado antes.
+Injects the functions below (public) into the module. `:live_view` is the module
+that implements the behaviour; without the option, compilation fails with
+`Live view required`. Requires `assign/3` to be imported beforehand.
 
-## Callbacks do behaviour
+## Behaviour callbacks
 
-- `is_authenticated(socket)`: qualquer valor "verdadeiro" significa autenticado.
-- `fallback(socket, erro)`: trata o erro e devolve um socket. Não devolva
-  `{:ok, _}` nem `{:noreply, _}`: a saída já faz o embrulho.
+- `is_authenticated(socket)`: any truthy value means authenticated.
+- `fallback(socket, error)`: handles the error and returns a socket. Don't return
+  `{:ok, _}` or `{:noreply, _}`: the output function already does the wrapping.
 
-## Funções injetadas
+## Injected functions
 
-| Função | Recebe `socket` | Recebe `:skip` | Recebe `:error` |
+| Function | Receives `socket` | Receives `:skip` | Receives `:error` |
 | --- | --- | --- | --- |
-| `ensure_authenticated(p)` | socket, ou erro `:unauthorized` sem usuário | **não suportado** (quebra) | repassa |
-| `ensure_not_authenticated(p)` | erro `:unauthorized` se houver usuário | **não suportado** (quebra) | repassa |
-| `step(p, fun)` | `fun.(socket)` | repassa | repassa |
-| `step(p, :connected, fun)` | `fun` só conectado | repassa | repassa |
-| `step(p, :disconnected, fun)` | `fun` só desconectado | repassa | repassa |
+| `ensure_authenticated(p)` | socket, or `:unauthorized` error without a user | **not supported** (crashes) | passes it on |
+| `ensure_not_authenticated(p)` | `:unauthorized` error if there is a user | **not supported** (crashes) | passes it on |
+| `step(p, fun)` | `fun.(socket)` | passes it on | passes it on |
+| `step(p, :connected, fun)` | `fun` only when connected | passes it on | passes it on |
+| `step(p, :disconnected, fun)` | `fun` only when disconnected | passes it on | passes it on |
 | `ok(p)` | `{:ok, socket}` | `{:ok, socket}` | `{:ok, fallback(...)}` |
 | `noreply(p)` | `{:noreply, socket}` | `{:noreply, socket}` | `{:noreply, fallback(...)}` |
 | `resolve(p)` | socket | socket | `fallback(...)` |
-| `resolve(p, fun)` | `fun.(socket)` se conectado, senão socket | socket | `fallback(...)` |
+| `resolve(p, fun)` | `fun.(socket)` if connected, else socket | socket | `fallback(...)` |
 
-### `assign_value(valor, socket, chave)`
+### `assign_value(value, socket, key)`
 
-`assign(socket, chave, valor)` com o valor primeiro. Aceita **somente** um
-`%Phoenix.LiveView.Socket{}`; com `{:skip, _}` ou `{:error, _, _}` levanta
-`FunctionClauseError`. Use dentro de uma etapa:
+`assign(socket, key, value)` with the value first. Accepts **only** a
+`%Phoenix.LiveView.Socket{}`; with `{:skip, _}` or `{:error, _, _}` it raises
+`FunctionClauseError`. Use it inside a step:
 
 ```elixir
 defp load_users(socket) do
@@ -49,37 +51,36 @@ defp load_users(socket) do
 end
 ```
 
-### `:connected` e `:disconnected`
+### `:connected` and `:disconnected`
 
-O `mount` roda duas vezes: no render HTTP (desconectado) e no WebSocket
-(conectado). Use `:connected` para assinaturas, timers e consultas que podem
-esperar. Os assigns usados no `render` precisam existir nas duas passagens:
-defina valores iniciais antes.
+`mount` runs twice: on the HTTP render (disconnected) and on the WebSocket
+(connected). Use `:connected` for subscriptions, timers, and queries that can
+wait. The assigns used in `render` must exist in both passes: set initial values
+first.
 
-### `resolve/1` e `resolve/2`
+### `resolve/1` and `resolve/2`
 
-Não devolvem tupla. Em `resolve/2`, o resultado de `fun` sai como está: se o
-callback do LiveView exige `{:noreply, socket}`, `fun` precisa devolver isso, e
-desconectado ou em erro o retorno é um socket puro. Prefira `step` + `ok` /
-`noreply`.
+They don't return a tuple. In `resolve/2`, the result of `fun` is returned as is:
+if the LiveView callback requires `{:noreply, socket}`, `fun` must return that,
+and when disconnected or on error the return value is a bare socket. Prefer
+`step` + `ok` / `noreply`.
 
-## Funções públicas do módulo `Skeleton.Phoenix.LiveView`
+## Public functions of the `Skeleton.Phoenix.LiveView` module
 
-São a implementação das injetadas; normalmente não são chamadas diretamente.
+They implement the injected ones; you normally don't call them directly.
 
 - `do_ensure_authenticated(live_view, socket)`
 - `do_ensure_not_authenticated(live_view, socket)`
-- `unauthorized(socket)`: devolve `{:error, socket, :unauthorized}`.
-- `step(:connected | :disconnected, socket, fun)` (note a ordem dos argumentos).
+- `unauthorized(socket)`: returns `{:error, socket, :unauthorized}`.
+- `step(:connected | :disconnected, socket, fun)` (note the argument order).
 - `resolve(socket, fun)`
 
-## Limitações
+## Limitations
 
-- `ensure_*` não aceitam `{:skip, socket}` (normalmente `BadMapError`, quando
-  `is_authenticated/1` lê `socket.assigns`).
-- `{:error, motivo}` não é reconhecido: passa adiante como se fosse socket, e
-  `ok/1` devolve `{:ok, {:error, motivo}}`.
-- Não há verificação de permissão, carregamento de usuário nem integração com
-  `on_mount`.
-- Exceções dentro de uma etapa não são capturadas; `fallback/2` só trata
-  `{:error, socket, erro}`.
+- `ensure_*` don't accept `{:skip, socket}` (usually a `BadMapError`, when
+  `is_authenticated/1` reads `socket.assigns`).
+- `{:error, reason}` is not recognized: it is passed on as if it were a socket,
+  and `ok/1` returns `{:ok, {:error, reason}}`.
+- There is no permission check, user loading, or `on_mount` integration.
+- Exceptions inside a step are not caught; `fallback/2` only handles
+  `{:error, socket, error}`.

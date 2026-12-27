@@ -1,12 +1,12 @@
 defmodule Skeleton.Phoenix.LiveView do
   @moduledoc """
-  Encadeia as etapas de um LiveView (`mount`, `handle_params`, `handle_event`,
-  `handle_info`) em um pipeline único, com um só ponto de tratamento de erro.
+  Chains the steps of a LiveView (`mount`, `handle_params`, `handle_event`,
+  `handle_info`) into a single pipeline, with a single place to handle errors.
 
-  ## Configuração
+  ## Configuration
 
-  Crie um módulo na sua aplicação que implemente os dois callbacks deste
-  behaviour, `c:is_authenticated/1` e `c:fallback/2`:
+  Create a module in your application that implements the two callbacks of this
+  behaviour, `c:is_authenticated/1` and `c:fallback/2`:
 
       defmodule AppWeb.LiveView do
         @behaviour Skeleton.Phoenix.LiveView
@@ -25,19 +25,19 @@ defmodule Skeleton.Phoenix.LiveView do
         @impl true
         def fallback(socket, :unauthorized) do
           socket
-          |> put_flash(:error, "Você não tem acesso a esta página")
+          |> put_flash(:error, "You don't have access to this page")
           |> redirect(to: "/")
         end
 
         def fallback(socket, _error) do
           socket
-          |> put_flash(:error, "Algo deu errado")
+          |> put_flash(:error, "Something went wrong")
           |> redirect(to: "/")
         end
       end
 
-  Depois use esse módulo nos seus LiveViews, **sempre depois** de
-  `use Phoenix.LiveView` (veja `__using__/1`):
+  Then use that module in your LiveViews, **always after**
+  `use Phoenix.LiveView` (see `__using__/1`):
 
       defmodule AppWeb.UserLive do
         use Phoenix.LiveView
@@ -49,48 +49,47 @@ defmodule Skeleton.Phoenix.LiveView do
           |> App.Accounts.get_user_from_session()
           |> assign_value(socket, :current_user)
           |> ensure_authenticated()
-          |> step(&assign(&1, :page_title, "Usuários"))
+          |> step(&assign(&1, :page_title, "Users"))
           |> ok()
         end
       end
 
-  ## Valores do pipeline
+  ## Pipeline values
 
-  Cada etapa recebe e devolve um destes três valores:
+  Each step receives and returns one of these three values:
 
-  | Valor | Significado | Etapas seguintes | Na saída (`ok/1`, `noreply/1`, `resolve/1`) |
+  | Value | Meaning | Following steps | At the output (`ok/1`, `noreply/1`, `resolve/1`) |
   | --- | --- | --- | --- |
-  | `socket` | tudo certo | são executadas | o socket é usado como está |
-  | `{:skip, socket}` | encerrar antes, sem erro | são ignoradas | o socket é usado como está |
-  | `{:error, socket, erro}` | falhou | são ignoradas | `c:fallback/2` é chamado com `socket` e `erro` |
+  | `socket` | all good | run | the socket is used as is |
+  | `{:skip, socket}` | stop early, without error | skipped | the socket is used as is |
+  | `{:error, socket, error}` | failed | skipped | `c:fallback/2` is called with `socket` and `error` |
 
-  `erro` pode ser qualquer termo. A própria biblioteca só produz
-  `:unauthorized`, em `ensure_authenticated/1` e `ensure_not_authenticated/1`;
-  os demais erros vêm das suas etapas.
+  `error` can be any term. The library itself only produces `:unauthorized`, in
+  `ensure_authenticated/1` and `ensure_not_authenticated/1`; the other errors
+  come from your steps.
 
-  As funções `ensure_authenticated/1` e `ensure_not_authenticated/1` são a
-  exceção à tabela: elas repassam `{:error, socket, erro}`, mas **não aceitam**
-  `{:skip, socket}`. Chame-as antes de qualquer etapa que possa devolver
-  `:skip`.
+  `ensure_authenticated/1` and `ensure_not_authenticated/1` are the exception to
+  the table: they pass `{:error, socket, error}` on, but **do not accept**
+  `{:skip, socket}`. Call them before any step that may return `:skip`.
 
-  Uma tupla de dois elementos, como `{:error, motivo}`, **não** é reconhecida
-  como erro: ela é tratada como se fosse o socket. Converta o retorno dos seus
-  contextos para um dos três valores acima.
+  A two-element tuple, such as `{:error, reason}`, is **not** recognized as an
+  error: it is treated as if it were the socket. Convert what your contexts
+  return into one of the three values above.
 
-  ## O `fallback/2` precisa barrar o acesso
+  ## `fallback/2` must block access
 
-  Um erro interrompe o pipeline, mas não interrompe o LiveView. Se o
-  `c:fallback/2` devolver o socket sem redirecionar, o `mount` termina com
-  sucesso e a página é renderizada. Em caso de `:unauthorized`, redirecione
-  (`redirect/2` ou `push_navigate/2`).
+  An error stops the pipeline, but it does not stop the LiveView. If
+  `c:fallback/2` returns the socket without redirecting, `mount` succeeds and the
+  page is rendered. On `:unauthorized`, redirect (`redirect/2` or
+  `push_navigate/2`).
 
-  Da mesma forma, a proteção vale apenas para o callback que a chama: proteger o
-  `mount` não protege os `handle_event`.
+  Likewise, the protection only applies to the callback that calls it: protecting
+  `mount` does not protect `handle_event`.
   """
 
   import Phoenix.LiveView
 
-  @typedoc "Valor que percorre o pipeline."
+  @typedoc "Value that flows through the pipeline."
   @type pipeline ::
           Phoenix.LiveView.Socket.t()
           | {:skip, Phoenix.LiveView.Socket.t()}
@@ -99,64 +98,66 @@ defmodule Skeleton.Phoenix.LiveView do
   # Callbacks
 
   @doc """
-  Informa se há um usuário autenticado no socket.
+  Tells whether there is an authenticated user in the socket.
 
-  Qualquer valor diferente de `nil` e `false` conta como autenticado, então é
-  possível devolver o próprio usuário:
+  Any value other than `nil` and `false` counts as authenticated, so you can
+  return the user itself:
 
       def is_authenticated(socket), do: socket.assigns[:current_user]
   """
   @callback is_authenticated(Phoenix.LiveView.Socket.t()) :: as_boolean(term())
 
   @doc """
-  Trata o erro de um pipeline interrompido.
+  Handles the error of an interrupted pipeline.
 
-  Recebe o socket e o termo de erro de `{:error, socket, erro}` e deve devolver
-  um socket. É chamado por `ok/1`, `noreply/1`, `resolve/1` e `resolve/2`.
+  Receives the socket and the error term from `{:error, socket, error}` and must
+  return a socket. It is called by `ok/1`, `noreply/1`, `resolve/1`, and
+  `resolve/2`.
 
       def fallback(socket, :unauthorized), do: redirect(socket, to: "/")
-      def fallback(socket, _error), do: put_flash(socket, :error, "Algo deu errado")
+      def fallback(socket, _error), do: put_flash(socket, :error, "Something went wrong")
   """
   @callback fallback(Phoenix.LiveView.Socket.t(), any) :: Phoenix.LiveView.Socket.t()
 
   @doc """
-  Injeta as funções de pipeline no módulo que chama `use`.
+  Injects the pipeline functions into the module that calls `use`.
 
-  ## Opções
+  ## Options
 
-    * `:live_view` (obrigatória) - módulo que implementa este behaviour. Sem ela
-      a compilação falha com `"Live view required"`.
+    * `:live_view` (required) - module that implements this behaviour. Without
+      it, compilation fails with `"Live view required"`.
 
-  O módulo precisa ter `assign/3` importado antes do `use`, o que
-  `use Phoenix.LiveView` (ou `use Phoenix.LiveComponent`) já faz.
+  The module must have `assign/3` imported before the `use`, which
+  `use Phoenix.LiveView` (or `use Phoenix.LiveComponent`) already does.
 
-  ## Funções injetadas
+  ## Injected functions
 
-  Abaixo, "pipeline" é qualquer um dos três valores de `t:pipeline/0`. As
-  funções injetadas são públicas no seu módulo.
+  Below, "pipeline" is any of the three values of `t:pipeline/0`. The injected
+  functions are public in your module.
 
-  ### Proteção
+  ### Protection
 
-    * `ensure_authenticated(socket)` - devolve o socket quando
-      `c:is_authenticated/1` é verdadeiro; caso contrário
-      `{:error, socket, :unauthorized}`. Repassa erros anteriores.
-    * `ensure_not_authenticated(socket)` - o inverso: falha quando há usuário
-      autenticado. Útil em páginas de login e cadastro.
+    * `ensure_authenticated(socket)` - returns the socket when
+      `c:is_authenticated/1` is truthy; otherwise
+      `{:error, socket, :unauthorized}`. Passes earlier errors on.
+    * `ensure_not_authenticated(socket)` - the opposite: fails when there is an
+      authenticated user. Useful on login and sign-up pages.
 
-  Nenhuma das duas aceita `{:skip, socket}`.
+  Neither accepts `{:skip, socket}`.
 
-  ### Etapas
+  ### Steps
 
-    * `step(pipeline, fun)` - chama `fun.(socket)` e devolve o resultado.
-    * `step(pipeline, :connected, fun)` - chama `fun` somente com o socket
-      conectado (WebSocket); no render HTTP inicial o socket passa direto.
-    * `step(pipeline, :disconnected, fun)` - chama `fun` somente no render HTTP
-      inicial, antes da conexão.
-    * `assign_value(valor, socket, chave)` - o mesmo que
-      `assign(socket, chave, valor)`, com o valor como primeiro argumento.
-      Aceita apenas um socket, não uma tupla do pipeline.
+    * `step(pipeline, fun)` - calls `fun.(socket)` and returns the result.
+    * `step(pipeline, :connected, fun)` - calls `fun` only when the socket is
+      connected (WebSocket); on the initial HTTP render the socket goes straight
+      through.
+    * `step(pipeline, :disconnected, fun)` - calls `fun` only on the initial HTTP
+      render, before the connection.
+    * `assign_value(value, socket, key)` - the same as
+      `assign(socket, key, value)`, with the value as the first argument.
+      Accepts only a socket, not a pipeline tuple.
 
-  Em todas as formas de `step`, `:skip` e `:error` são repassados sem chamar
+  In every form of `step`, `:skip` and `:error` are passed on without calling
   `fun`.
 
       socket
@@ -166,18 +167,18 @@ defmodule Skeleton.Phoenix.LiveView do
       |> step(:connected, &subscribe/1)
       |> noreply()
 
-  ### Saída
+  ### Output
 
-    * `ok(pipeline)` - devolve `{:ok, socket}`, para `mount/3`.
-    * `noreply(pipeline)` - devolve `{:noreply, socket}`, para `handle_event/3`,
-      `handle_params/3` e `handle_info/2`.
-    * `resolve(pipeline)` - devolve apenas o socket.
-    * `resolve(pipeline, fun)` - chama `fun.(socket)` somente com o socket
-      conectado e devolve o resultado **sem** embrulhar em tupla; desconectado,
-      devolve o socket.
+    * `ok(pipeline)` - returns `{:ok, socket}`, for `mount/3`.
+    * `noreply(pipeline)` - returns `{:noreply, socket}`, for `handle_event/3`,
+      `handle_params/3`, and `handle_info/2`.
+    * `resolve(pipeline)` - returns just the socket.
+    * `resolve(pipeline, fun)` - calls `fun.(socket)` only when the socket is
+      connected and returns the result **without** wrapping it in a tuple; when
+      disconnected, returns the socket.
 
-  Nas quatro, um erro passa por `c:fallback/2`; em `resolve/2`, `fun` não é
-  chamada quando há erro ou `:skip`.
+  In all four, an error goes through `c:fallback/2`; in `resolve/2`, `fun` is not
+  called on error or `:skip`.
   """
   defmacro __using__(opts) do
     alias Skeleton.Phoenix.LiveView
@@ -187,15 +188,15 @@ defmodule Skeleton.Phoenix.LiveView do
 
       # Ensure authenticated
       #
-      # Falha com {:error, socket, :unauthorized} quando não há usuário.
-      # Não há cláusula para {:skip, socket}.
+      # Fails with {:error, socket, :unauthorized} when there is no user.
+      # There is no clause for {:skip, socket}.
 
       def ensure_authenticated({:error, socket, error}), do: {:error, socket, error}
       def ensure_authenticated(socket), do: LiveView.do_ensure_authenticated(@live_view, socket)
 
       # Ensure not authenticated
       #
-      # O inverso do anterior: falha quando há usuário autenticado.
+      # The opposite of the above: fails when there is an authenticated user.
 
       def ensure_not_authenticated({:error, socket, error}), do: {:error, socket, error}
 
@@ -204,15 +205,15 @@ defmodule Skeleton.Phoenix.LiveView do
 
       # Assign value
       #
-      # O valor vem primeiro para encadear o retorno de uma consulta com o pipe.
-      # `assign/3` é o importado no módulo que fez o `use`.
+      # The value comes first so a query result can be piped into it.
+      # `assign/3` is the one imported in the module that called `use`.
 
       def assign_value(value, %Phoenix.LiveView.Socket{} = socket, key),
         do: assign(socket, key, value)
 
       # Step
       #
-      # Só o socket "limpo" chega ao callback; :error e :skip são repassados.
+      # Only a "clean" socket reaches the callback; :error and :skip are passed on.
 
       def step({:error, socket, error}, _), do: {:error, socket, error}
       def step({:skip, socket}, _callback), do: {:skip, socket}
@@ -230,7 +231,7 @@ defmodule Skeleton.Phoenix.LiveView do
 
       # Ok
       #
-      # Saída do mount/3. O fallback é aplicado aqui.
+      # Output of mount/3. The fallback is applied here.
 
       def ok({:error, socket, error}), do: {:ok, @live_view.fallback(socket, error)}
       def ok({:skip, socket}), do: {:ok, socket}
@@ -238,7 +239,7 @@ defmodule Skeleton.Phoenix.LiveView do
 
       # Noreply
       #
-      # Saída de handle_event/3, handle_params/3 e handle_info/2.
+      # Output of handle_event/3, handle_params/3, and handle_info/2.
 
       def noreply({:error, socket, error}), do: {:noreply, @live_view.fallback(socket, error)}
       def noreply({:skip, socket}), do: {:noreply, socket}
@@ -246,8 +247,8 @@ defmodule Skeleton.Phoenix.LiveView do
 
       # Resolve
       #
-      # resolve/1 devolve o socket sem tupla. resolve/2 também executa uma última
-      # etapa, apenas com o socket conectado.
+      # resolve/1 returns the socket without a tuple. resolve/2 also runs one last
+      # step, only when the socket is connected.
 
       def resolve({:error, socket, error}), do: @live_view.fallback(socket, error)
       def resolve({:skip, socket}), do: socket
@@ -262,10 +263,10 @@ defmodule Skeleton.Phoenix.LiveView do
   # Do ensure authenticated
 
   @doc """
-  Implementação de `ensure_authenticated/1`.
+  Implementation of `ensure_authenticated/1`.
 
-  Devolve o socket quando `live_view.is_authenticated(socket)` é verdadeiro;
-  caso contrário, `{:error, socket, :unauthorized}`.
+  Returns the socket when `live_view.is_authenticated(socket)` is truthy;
+  otherwise, `{:error, socket, :unauthorized}`.
   """
   @spec do_ensure_authenticated(module, Phoenix.LiveView.Socket.t()) ::
           Phoenix.LiveView.Socket.t() | {:error, Phoenix.LiveView.Socket.t(), :unauthorized}
@@ -280,10 +281,10 @@ defmodule Skeleton.Phoenix.LiveView do
   # Do ensure not authenticated
 
   @doc """
-  Implementação de `ensure_not_authenticated/1`.
+  Implementation of `ensure_not_authenticated/1`.
 
-  Devolve `{:error, socket, :unauthorized}` quando
-  `live_view.is_authenticated(socket)` é verdadeiro; caso contrário, o socket.
+  Returns `{:error, socket, :unauthorized}` when
+  `live_view.is_authenticated(socket)` is truthy; otherwise, the socket.
   """
   @spec do_ensure_not_authenticated(module, Phoenix.LiveView.Socket.t()) ::
           Phoenix.LiveView.Socket.t() | {:error, Phoenix.LiveView.Socket.t(), :unauthorized}
@@ -298,7 +299,7 @@ defmodule Skeleton.Phoenix.LiveView do
   # Return unauthorized
 
   @doc """
-  Monta o erro de acesso negado do pipeline.
+  Builds the access-denied error of the pipeline.
 
       iex> socket = %Phoenix.LiveView.Socket{}
       iex> Skeleton.Phoenix.LiveView.unauthorized(socket) == {:error, socket, :unauthorized}
@@ -313,16 +314,16 @@ defmodule Skeleton.Phoenix.LiveView do
   # Step
 
   @doc """
-  Implementação de `step/3`: chama `callback` conforme o estado da conexão.
+  Implementation of `step/3`: calls `callback` depending on the connection state.
 
-  Com `:connected`, só quando `Phoenix.LiveView.connected?/1` é verdadeiro; com
-  `:disconnected`, só quando é falso. Nos outros casos devolve o socket.
+  With `:connected`, only when `Phoenix.LiveView.connected?/1` is true; with
+  `:disconnected`, only when it is false. Otherwise it returns the socket.
 
       iex> socket = %Phoenix.LiveView.Socket{}
-      iex> Skeleton.Phoenix.LiveView.step(:connected, socket, fn _ -> :executou end) == socket
+      iex> Skeleton.Phoenix.LiveView.step(:connected, socket, fn _ -> :executed end) == socket
       true
-      iex> Skeleton.Phoenix.LiveView.step(:disconnected, socket, fn _ -> :executou end)
-      :executou
+      iex> Skeleton.Phoenix.LiveView.step(:disconnected, socket, fn _ -> :executed end)
+      :executed
   """
   @spec step(
           :connected | :disconnected,
@@ -351,11 +352,11 @@ defmodule Skeleton.Phoenix.LiveView do
   # Resolve
 
   @doc """
-  Implementação de `resolve/2`: chama `callback` somente com o socket conectado;
-  caso contrário, devolve o socket.
+  Implementation of `resolve/2`: calls `callback` only when the socket is
+  connected; otherwise, returns the socket.
 
       iex> socket = %Phoenix.LiveView.Socket{}
-      iex> Skeleton.Phoenix.LiveView.resolve(socket, fn _ -> :executou end) == socket
+      iex> Skeleton.Phoenix.LiveView.resolve(socket, fn _ -> :executed end) == socket
       true
   """
   @spec resolve(Phoenix.LiveView.Socket.t(), (Phoenix.LiveView.Socket.t() -> result)) ::

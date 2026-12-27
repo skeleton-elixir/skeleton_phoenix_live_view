@@ -1,8 +1,10 @@
+[English](examples.md) | [Português (Brasil)](examples.pt-BR.md)
+
 # Exemplos completos
 
 Compilados e testados juntos, com um contexto `App.Accounts` fictício
 (`get_user/1` devolve o usuário ou `nil`; `list_users/0`; `delete_user/1`
-devolve `{:ok, user}`). Configuração, hook e rotas estão no `SKILL.md`.
+devolve `{:ok, user}`). Configuração, hook e rotas estão no [`SKILL.pt-BR.md`](../SKILL.pt-BR.md).
 
 ## LiveView com mount, handle_params, handle_event e handle_info
 

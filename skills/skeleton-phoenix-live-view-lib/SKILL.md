@@ -1,12 +1,15 @@
 ---
 name: skeleton-phoenix-live-view-lib
-description: Instala, configura e usa a biblioteca Elixir skeleton_phoenix_live_view (módulo Skeleton.Phoenix.LiveView). Use quando o usuário quiser adicionar ou configurar a biblioteca em um projeto Phoenix; escrever ou revisar mount, handle_params, handle_event, handle_info ou LiveComponent com pipelines ensure_authenticated, ensure_not_authenticated, step, assign_value, ok, noreply ou resolve; implementar is_authenticated/1 ou fallback/2; testar esses LiveViews; ou depurar erros como "Live view required", "undefined function assign/3", "fallback/2 is undefined", "defp step/2 already defined as def", loop de redirecionamento ou KeyError de assign depois de um erro no mount.
+description: Installs, configures, and uses the skeleton_phoenix_live_view Elixir library (module Skeleton.Phoenix.LiveView). Use when the user wants to add or configure the library in a Phoenix project; write or review mount, handle_params, handle_event, handle_info, or a LiveComponent with ensure_authenticated, ensure_not_authenticated, step, assign_value, ok, noreply, or resolve pipelines; implement is_authenticated/1 or fallback/2; test those LiveViews; or debug errors such as "Live view required", "undefined function assign/3", "fallback/2 is undefined", "defp step/2 already defined as def", a redirect loop, or an assign KeyError after an error in mount.
 ---
+
+[English](SKILL.md) | [Português (Brasil)](SKILL.pt-BR.md)
 
 # Skeleton Phoenix Live View
 
-A biblioteca encadeia as etapas de um LiveView em um pipeline: a primeira falha
-interrompe as demais e o erro é tratado em um só lugar, o `fallback/2`.
+The library chains the steps of a LiveView into a pipeline: the first failure
+stops the remaining ones and the error is handled in a single place,
+`fallback/2`.
 
 ```elixir
 socket
@@ -17,35 +20,35 @@ socket
 |> noreply()
 ```
 
-A fonte da verdade é `deps/skeleton_phoenix_live_view/lib/skeleton/live_view.ex`.
-Se ela divergir deste texto, vale o código.
+The source of truth is `deps/skeleton_phoenix_live_view/lib/skeleton/live_view.ex`.
+If it diverges from this text, the code wins.
 
-## Referências
+## References
 
-- [references/api.md](references/api.md): cada função, macro e callback, e as limitações.
-- [references/exemplos.md](references/exemplos.md): LiveViews e LiveComponent completos.
-- [references/testes-e-problemas.md](references/testes-e-problemas.md): testes, erros comuns e diagnóstico.
+- [references/api.md](references/api.md): every function, macro, and callback, plus the limitations.
+- [references/examples.md](references/examples.md): complete LiveViews and LiveComponent.
+- [references/testing-and-troubleshooting.md](references/testing-and-troubleshooting.md): testing, common errors, and diagnosis.
 
-## Instalação
+## Installation
 
-1. Adicione a dependência. Instale pelo GitHub: a versão `1.0.1` do Hex é
-   antiga e não tem `step`, `ok` nem `noreply`.
+1. Add the dependency. Install it from GitHub: version `1.0.1` on Hex is old and
+   has no `step`, `ok`, or `noreply`.
 
    ```elixir
    # mix.exs
    {:skeleton_phoenix_live_view, github: "skeleton-elixir/skeleton_phoenix_live_view"}
    ```
 
-2. Rode `mix deps.get`.
+2. Run `mix deps.get`.
 
-Requisitos declarados: Elixir `~> 1.8` e `phoenix_live_view >= 0.17.0`. Os
-exemplos desta skill foram executados com Elixir 1.20.5 e LiveView 1.2.18; em
-versões antigas, ajuste a sintaxe de HEEx (`{@x}`, `:for`) e `live_session`.
-Não há nada para colocar em `config/*.exs` nem processo para supervisionar.
+Declared requirements: Elixir `~> 1.8` and `phoenix_live_view >= 0.17.0`. The
+examples in this skill were run with Elixir 1.20.5 and LiveView 1.2.18; on older
+versions, adjust the HEEx syntax (`{@x}`, `:for`) and `live_session`. There is
+nothing to put in `config/*.exs` and no process to supervise.
 
-## Configuração
+## Configuration
 
-### 1. Crie o módulo do behaviour
+### 1. Create the behaviour module
 
 ```elixir
 # lib/app_web/live_view.ex
@@ -65,20 +68,21 @@ defmodule AppWeb.LiveView do
 
   @impl true
   def fallback(socket, :unauthorized) do
-    # O destino depende de haver usuário: mandar quem está logado para o
-    # login (que usa ensure_not_authenticated) criaria um loop.
-    destino = if is_authenticated(socket), do: "/", else: "/login"
-    deny(socket, "Você não tem acesso a esta página", destino)
+    # The target depends on whether there is a user: sending someone who is
+    # logged in to the login page (which uses ensure_not_authenticated) would
+    # create a loop.
+    target = if is_authenticated(socket), do: "/", else: "/login"
+    deny(socket, "You don't have access to this page", target)
   end
 
-  def fallback(socket, :forbidden), do: deny(socket, "Ação não permitida", "/")
-  def fallback(socket, :not_found), do: deny(socket, "Registro não encontrado", "/users")
+  def fallback(socket, :forbidden), do: deny(socket, "Action not allowed", "/")
+  def fallback(socket, :not_found), do: deny(socket, "Record not found", "/users")
 
-  # Erro recuperável: continua na página. Só use em etapas de handle_event.
+  # Recoverable error: stay on the page. Only use it in handle_event steps.
   def fallback(socket, {:validation, message}), do: put_flash(socket, :error, message)
 
-  # Qualquer erro não previsto também barra o acesso.
-  def fallback(socket, _error), do: deny(socket, "Algo deu errado", "/")
+  # Any unexpected error also blocks access.
+  def fallback(socket, _error), do: deny(socket, "Something went wrong", "/")
 
   defp deny(socket, message, to) do
     socket
@@ -88,25 +92,25 @@ defmodule AppWeb.LiveView do
 end
 ```
 
-`is_authenticated/1` pode devolver o próprio usuário: só `nil` e `false` contam
-como não autenticado.
+`is_authenticated/1` may return the user itself: only `nil` and `false` count as
+not authenticated.
 
-#### Regras de um `fallback/2` seguro
+#### Rules for a safe `fallback/2`
 
-- **Redirecione.** Um erro interrompe o pipeline, não o LiveView. Sem
-  redirecionamento, o `mount` termina com sucesso e a página é renderizada.
-- **Tenha uma cláusula final** que também redirecione.
-- **Só deixe de redirecionar em erros recuperáveis** produzidos em
-  `handle_event`/`handle_info`, quando o usuário já podia ver a página. No
-  `mount`, isso renderiza a página sem os assigns das etapas puladas.
-- **Evite loops.** A página de destino não pode produzir o mesmo erro. Use um
-  destino público e separe "não logado" (login) de "sem permissão" (início).
+- **Redirect.** An error stops the pipeline, not the LiveView. Without a
+  redirect, `mount` succeeds and the page is rendered.
+- **Have a final clause** that also redirects.
+- **Only skip the redirect for recoverable errors** produced in
+  `handle_event`/`handle_info`, when the user could already see the page. In
+  `mount`, this renders the page without the assigns from the skipped steps.
+- **Avoid loops.** The target page must not produce the same error. Use a public
+  target and tell "not logged in" (login) apart from "no permission" (home).
 
-### 2. Inclua no `AppWeb`
+### 2. Include it in `AppWeb`
 
-Sempre **depois** de `use Phoenix.LiveView` ou `use Phoenix.LiveComponent`, que
-importam o `assign/3` usado pelas funções injetadas. Adicione as duas linhas ao
-seu `lib/app_web.ex`, mantendo o que já existe (`layout`, `html_helpers`):
+Always **after** `use Phoenix.LiveView` or `use Phoenix.LiveComponent`, which
+import the `assign/3` used by the injected functions. Add the two lines to your
+`lib/app_web.ex`, keeping what is already there (`layout`, `html_helpers`):
 
 ```elixir
 defmodule AppWeb do
@@ -128,13 +132,14 @@ defmodule AppWeb do
 end
 ```
 
-(Em um `AppWeb` gerado pelo Phoenix, o `__using__/1` já existe.)
+(In an `AppWeb` generated by Phoenix, `__using__/1` already exists.)
 
-### 3. Atribua o usuário antes do pipeline
+### 3. Assign the user before the pipeline
 
-A biblioteca **não** carrega o usuário nem lê a sessão. Ela só pergunta ao seu
-`is_authenticated/1`. Use um hook `on_mount` (ou o que o `phx.gen.auth` gerou,
-ajustando `is_authenticated/1` para o assign dele, como `:current_scope`):
+The library does **not** load the user or read the session. It only asks your
+`is_authenticated/1`. Use an `on_mount` hook (or the one generated by
+`phx.gen.auth`, adjusting `is_authenticated/1` to its assign, such as
+`:current_scope`):
 
 ```elixir
 defmodule AppWeb.UserAuth do
@@ -155,36 +160,38 @@ live_session :default, on_mount: {AppWeb.UserAuth, :assign_current_user} do
 end
 ```
 
-## Uso
+## Usage
 
-| Callback | Comece com | Termine com |
+| Callback | Start with | End with |
 | --- | --- | --- |
 | `mount/3` | `ensure_authenticated/1` | `ok/1` |
 | `handle_params/3` | `ensure_authenticated/1` | `noreply/1` |
-| `handle_event/3` | `ensure_authenticated/1` e a checagem de permissão | `noreply/1` |
+| `handle_event/3` | `ensure_authenticated/1` and the permission check | `noreply/1` |
 | `handle_info/2` | `ensure_authenticated/1` | `noreply/1` |
-| `update/2` (LiveComponent) | `assign(assigns)` e a proteção | `ok/1` |
+| `update/2` (LiveComponent) | `assign(assigns)` and the protection | `ok/1` |
 
-Em páginas públicas, omita a proteção; em login e cadastro, use
+On public pages, leave out the protection; on login and sign-up, use
 `ensure_not_authenticated/1`.
 
-Cada etapa recebe o socket e devolve `socket` (continua), `{:skip, socket}`
-(encerra sem erro) ou `{:error, socket, erro}` (vai para o `fallback/2`).
-Converta `{:ok, _}` / `{:error, _}` dos contextos para um desses três valores.
+Each step receives the socket and returns `socket` (continues), `{:skip, socket}`
+(stops without error), or `{:error, socket, error}` (goes to `fallback/2`).
+Convert the `{:ok, _}` / `{:error, _}` returned by your contexts into one of
+these three values.
 
-Pontos que não podem ser esquecidos:
+Points you must not forget:
 
-- Proteger o `mount` não protege `handle_event`: proteja cada um.
-- Parâmetros de evento vêm do cliente e podem ser forjados. Valide o id e o
-  direito do usuário sobre o registro em uma etapa; esconder o botão não basta.
-- `check_permission` **não** faz parte desta biblioteca. Permissão é uma etapa
-  sua (ou de outra biblioteca) que devolve o socket ou `{:error, socket, erro}`.
+- Protecting `mount` does not protect `handle_event`: protect each one.
+- Event parameters come from the client and can be forged. Validate the id and
+  the user's rights over the record in a step; hiding the button is not enough.
+- `check_permission` is **not** part of this library. Permission is a step of
+  your own (or from another library) that returns the socket or
+  `{:error, socket, error}`.
 
-## Checklist de revisão
+## Review checklist
 
-- [ ] `use` da biblioteca depois de `use Phoenix.LiveView`/`LiveComponent`.
-- [ ] `fallback/2` (dois argumentos) com cláusula final que redireciona.
-- [ ] Todo callback protegido começa com `ensure_*`, antes de qualquer `:skip`.
-- [ ] Todo pipeline termina em `ok`, `noreply` ou `resolve`.
-- [ ] Nenhuma etapa devolve tupla de dois elementos.
-- [ ] Há teste para visitante, para usuário sem permissão e para o caminho feliz.
+- [ ] The library's `use` comes after `use Phoenix.LiveView`/`LiveComponent`.
+- [ ] `fallback/2` (two arguments) has a final clause that redirects.
+- [ ] Every protected callback starts with `ensure_*`, before any `:skip`.
+- [ ] Every pipeline ends in `ok`, `noreply`, or `resolve`.
+- [ ] No step returns a two-element tuple.
+- [ ] There are tests for a visitor, a user without permission, and the happy path.

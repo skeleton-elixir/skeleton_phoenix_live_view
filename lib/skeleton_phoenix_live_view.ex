@@ -1,8 +1,8 @@
 defmodule SkeletonPhoenixLiveView do
   @moduledoc """
-  Skeleton Phoenix Live View: pipelines enxutos para LiveViews.
+  Skeleton Phoenix Live View: lean pipelines for LiveViews.
 
-  Este módulo não tem funções; ele leva o nome do pacote. Toda a API está em
+  This module has no functions; it carries the package name. The whole API is in
   `Skeleton.Phoenix.LiveView`.
   """
 end
