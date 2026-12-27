@@ -1,6 +1,7 @@
 defmodule Skeleton.Phoenix.LiveViewTest do
   use ExUnit.Case
   doctest SkeletonPhoenixLiveView
+  doctest Skeleton.Phoenix.LiveView
 
   alias Phoenix.LiveView.Socket
 
